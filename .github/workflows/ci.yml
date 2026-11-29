@@ -44,3 +44,9 @@ jobs:
         with:
           name: ReyDL-unsigned-ipa
           path: build/ReyDL-unsigned.ipa
+      - name: Check extension bundle layout
+        run: |
+          APPEX=build/Payload/ReyDL.app/PlugIns/ReyDLSafariExtension.appex
+          for f in manifest.json content.js detect.js popup.html background.js _locales/en/messages.json images/icon-48.png; do
+            test -f "$APPEX/$f" || { echo "missing $f"; ls -R "$APPEX"; exit 1; }
+          done

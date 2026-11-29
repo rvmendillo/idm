@@ -62,7 +62,15 @@ targets:
     platform: iOS
     sources:
       - path: SafariExtension/Sources
+      # Safari expects manifest.json at the root of the .appex: copy top-level files flat,
+      # and keep _locales/ and images/ as folders so their relative paths still resolve.
       - path: SafariExtension/Resources
+        buildPhase: resources
+        excludes: ["_locales/**", "images/**"]
+      - path: SafariExtension/Resources/_locales
+        type: folder
+        buildPhase: resources
+      - path: SafariExtension/Resources/images
         type: folder
         buildPhase: resources
     info:
