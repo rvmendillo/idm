@@ -1,0 +1,12 @@
+:root { color-scheme: light dark; font: -apple-system-body; }
+body { margin: 0; padding: 12px 14px; min-width: 300px; font-family: -apple-system, system-ui, sans-serif; }
+h1 { font-size: 18px; margin: 0 0 8px; }
+h2 { font-size: 14px; margin: 14px 0 6px; }
+fieldset { border: 1px solid #8884; border-radius: 10px; padding: 8px 10px; }
+label { display: block; padding: 6px 0; }
+button { width: 100%; margin-top: 10px; padding: 10px; border: 0; border-radius: 10px; background: #0a84ff; color: #fff; font-size: 15px; }
+ul { list-style: none; padding: 0; margin: 0; }
+li { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid #8882; font-size: 13px; word-break: break-all; }
+li span { flex: 1; }
+li button { width: auto; margin: 0; padding: 6px 10px; font-size: 13px; }
+.muted { color: #888; }

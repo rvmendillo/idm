@@ -1,0 +1,21 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <h1>ReyDL</h1>
+  <fieldset id="mode">
+    <legend>When I tap a download link</legend>
+    <label><input type="radio" name="mode" value="app"> Send to ReyDL app (multi-connection)</label>
+    <label><input type="radio" name="mode" value="safari"> Download in Safari</label>
+  </fieldset>
+  <button id="send-page">Send this page's URL to ReyDL</button>
+  <h2>Files and media on this page</h2>
+  <ul id="links"><li class="muted">Scanning…</li></ul>
+  <script src="detect.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

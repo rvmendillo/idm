@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  core-linux:
+    runs-on: ubuntu-24.04
+    container: swift:6.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update && apt-get install -y python3
+      - run: ./scripts/test-core.sh
+      - run: ./scripts/test-core.sh --sanitize=thread
+
+  extension:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: for f in SafariExtension/Resources/*.js; do node --check "$f"; done
+      - run: node --test Tests/extension/*.test.js
+
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+      - run: xcodebuild -version
+      - run: brew install xcodegen
+      - run: ./scripts/test-core.sh
+      - run: xcodegen generate
+      - name: Build app + Safari extension (simulator)
+        run: |
+          xcodebuild -project ReyDL.xcodeproj -scheme ReyDL -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -50
+          test "${PIPESTATUS[0]}" -eq 0
+      - name: Build unsigned device IPA
+        run: ./scripts/build-unsigned-ipa.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReyDL-unsigned-ipa
+          path: build/ReyDL-unsigned.ipa
