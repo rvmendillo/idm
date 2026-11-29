@@ -7,3 +7,4 @@ build/
 .swiftpm/
 Packages/ReyDLCore/.build/
 node_modules/
+dist/
