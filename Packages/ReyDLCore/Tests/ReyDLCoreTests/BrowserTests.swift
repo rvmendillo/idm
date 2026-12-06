@@ -169,7 +169,8 @@ final class HLSDownloadTests: XCTestCase {
         while job.current.receivedBytes == 0 { try await Task.sleep(nanoseconds: 20_000_000) }
         job.cancel()
         do { _ = try await result.value; XCTFail("should be cancelled") } catch { XCTAssertTrue(error is CancellationError) }
-        try await Task.sleep(nanoseconds: 300_000_000)
+        let parts = dir.appendingPathComponent(".reydl-parts/\(job.id.uuidString)").path
+        for _ in 0..<100 where FileManager.default.fileExists(atPath: parts) { try await Task.sleep(nanoseconds: 50_000_000) }
         XCTAssertFalse(FileManager.default.fileExists(atPath: dir.appendingPathComponent(".reydl-parts/\(job.id.uuidString)").path))
         XCTAssertEqual(job.current.state, .cancelled)
     }

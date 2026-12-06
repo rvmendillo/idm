@@ -345,6 +345,8 @@ public final class HLSDownload: @unchecked Sendable, DownloadJob {
                 defer { completion.removeAll() }
                 return (r, completion)
             }
+            // In-flight segment writes may land after cancel() cleaned up; clean again now that all stopped.
+            if reason == .cancelled { try? FileManager.default.removeItem(at: workDirectory) }
             if reason != .cancelled { emit(force: true) }
             conts.forEach { $0.resume(throwing: error) }
         }
