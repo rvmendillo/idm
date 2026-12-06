@@ -4,17 +4,23 @@ import SwiftUI
 struct SettingsView: View {
     @AppStorage("connections") private var connections: Int = SegmentPlanner.maxConnections
     @AppStorage("maxSimultaneous") private var maxSimultaneous: Int = 3
+    @AppStorage("autoConnections") private var autoConnections = true
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    Stepper("Connections per download: \(connections)", value: $connections, in: 1...SegmentPlanner.maxConnections)
+                    Toggle("Automatic connections", isOn: $autoConnections)
+                    if !autoConnections {
+                        Stepper("Connections per download: \(connections)", value: $connections, in: 1...SegmentPlanner.maxConnections)
+                    }
                     Stepper("Simultaneous downloads: \(maxSimultaneous)", value: $maxSimultaneous, in: 1...10)
                 } header: {
                     Text("Speed")
                 } footer: {
-                    Text("ReyDL splits each file into up to \(SegmentPlanner.maxConnections) ranges fetched in parallel, then joins them. Some servers limit connections per user; lower this if a site returns errors.")
+                    Text(autoConnections
+                         ? "Uses up to \(SegmentPlanner.maxConnections) connections, one per MB of file, so small files don't open connections they don't need."
+                         : "Each file is split into up to \(connections) ranges fetched in parallel, then joined. Some servers limit connections per user; lower this if a site returns errors.")
                 }
 
                 Section {

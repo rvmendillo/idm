@@ -8,3 +8,9 @@ build/
 Packages/ReyDLCore/.build/
 node_modules/
 dist/
+android/local.properties
+android/keystore.properties
+android/.gradle/
+android/**/build/
+*.jks
+*.keystore

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lightning bolt over a download tray. 108dp adaptive-icon canvas, safe zone 66dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:pathData="M58,26 L38,58 L52,58 L46,80 L70,46 L56,46 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M32,78 h44 a3,3 0 0 1 0,6 h-44 a3,3 0 0 1 0,-6 Z" />
+</vector>

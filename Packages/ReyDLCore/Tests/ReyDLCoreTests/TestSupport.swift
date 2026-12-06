@@ -59,7 +59,7 @@ func testConfiguration() -> URLSessionConfiguration {
 enum DownloadTaskTestsSupport {
     static func base() -> URLSessionConfiguration {
         let c = URLSessionConfiguration.ephemeral
-        c.httpMaximumConnectionsPerHost = 32
+        c.httpMaximumConnectionsPerHost = 64
         c.timeoutIntervalForRequest = 20
         return c
     }

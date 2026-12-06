@@ -51,9 +51,12 @@ public struct DownloadRequest: Sendable {
     public var connections: Int
     public var headers: [String: String]
     public var destinationDirectory: URL
+    public var minimumSegmentSize: Int64
 
     public init(url: URL, suggestedFileName: String? = nil, connections: Int = SegmentPlanner.maxConnections,
-                headers: [String: String] = [:], destinationDirectory: URL) {
+                headers: [String: String] = [:], destinationDirectory: URL,
+                minimumSegmentSize: Int64 = SegmentPlanner.minimumSegmentSize) {
+        self.minimumSegmentSize = minimumSegmentSize
         self.url = url
         self.suggestedFileName = suggestedFileName
         self.connections = connections
@@ -248,7 +251,8 @@ public final class DownloadTask: NSObject, @unchecked Sendable {
                     SegmentProgress(id: $0.id, start: $0.start, end: $0.end, received: 0, bytesPerSecond: 0, retries: 0)
                 }
             } else if let total, ranges {
-                let plan = SegmentPlanner.plan(totalBytes: total, connections: request.connections)
+                let plan = SegmentPlanner.plan(totalBytes: total, connections: request.connections,
+                                                  minimumSegmentSize: request.minimumSegmentSize)
                 snapshot.segments = plan.enumerated().map {
                     SegmentProgress(id: $0.offset, start: $0.element.start, end: $0.element.end,
                                     received: 0, bytesPerSecond: 0, retries: 0)

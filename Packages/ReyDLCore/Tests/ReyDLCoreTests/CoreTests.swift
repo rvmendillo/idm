@@ -22,6 +22,16 @@ final class SegmentPlannerTests: XCTestCase {
         XCTAssertEqual(SegmentPlanner.plan(totalBytes: 100, connections: 32).count, 1)
         XCTAssertEqual(SegmentPlanner.plan(totalBytes: 1024 * 1024, connections: 32).count, 4)
         XCTAssertEqual(SegmentPlanner.plan(totalBytes: 1 << 30, connections: 32).count, 32)
+        XCTAssertEqual(SegmentPlanner.plan(totalBytes: 1 << 30, connections: 64).count, 64)
+        XCTAssertEqual(SegmentPlanner.plan(totalBytes: 1 << 30, connections: 500).count, 64, "hard cap")
+    }
+
+    func testAutoUsesOnlyConnectionsAsNeeded() {
+        let auto = SegmentPlanner.autoMinimumSegmentSize
+        XCTAssertEqual(SegmentPlanner.plan(totalBytes: 500_000, connections: 64, minimumSegmentSize: auto).count, 1)
+        XCTAssertEqual(SegmentPlanner.plan(totalBytes: 10 << 20, connections: 64, minimumSegmentSize: auto).count, 10)
+        XCTAssertEqual(SegmentPlanner.plan(totalBytes: 64 << 20, connections: 64, minimumSegmentSize: auto).count, 64)
+        XCTAssertEqual(SegmentPlanner.plan(totalBytes: 4 << 30, connections: 64, minimumSegmentSize: auto).count, 64)
         XCTAssertTrue(SegmentPlanner.plan(totalBytes: 0, connections: 8).isEmpty)
     }
 
@@ -110,7 +120,7 @@ final class DownloadEngineTests: XCTestCase {
         server.put("big.bin", data)
         _ = server.maxConcurrent()
         let seen = SnapshotLog()
-        let (url, task) = try await download("/big.bin?delay=5", onUpdate: { seen.add($0) })
+        let (url, task) = try await download("/big.bin?delay=5", connections: 64, onUpdate: { seen.add($0) })
         XCTAssertEqual(try Data(contentsOf: url), data)
         XCTAssertEqual(url.lastPathComponent, "big.bin")
         XCTAssertEqual(task.current.state, .completed)

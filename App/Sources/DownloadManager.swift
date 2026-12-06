@@ -41,6 +41,8 @@ final class DownloadManager: ObservableObject {
         let v = UserDefaults.standard.integer(forKey: "connections")
         return v == 0 ? SegmentPlanner.maxConnections : min(max(1, v), SegmentPlanner.maxConnections)
     }
+    /// Auto (default): up to 64 connections, but only one per MB of file. Custom: exactly the chosen count.
+    var autoConnections: Bool { UserDefaults.standard.object(forKey: "autoConnections") as? Bool ?? true }
     var maxSimultaneous: Int {
         let v = UserDefaults.standard.integer(forKey: "maxSimultaneous")
         return v == 0 ? 3 : v
@@ -132,8 +134,10 @@ final class DownloadManager: ObservableObject {
 
     private func start(_ item: DownloadItem) {
         let request = DownloadRequest(url: item.url, suggestedFileName: item.fileName == item.url.lastPathComponent ? nil : item.fileName,
-                                      connections: connections, headers: item.headers,
-                                      destinationDirectory: downloadsDirectory)
+                                      connections: autoConnections ? SegmentPlanner.maxConnections : connections,
+                                      headers: item.headers, destinationDirectory: downloadsDirectory,
+                                      minimumSegmentSize: autoConnections ? SegmentPlanner.autoMinimumSegmentSize
+                                                                          : SegmentPlanner.minimumSegmentSize)
         // Reusing the item id keeps part files across relaunches, so interrupted downloads resume.
         let task = DownloadTask(id: item.id, request: request)
         tasks[item.id] = task

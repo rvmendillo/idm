@@ -65,7 +65,7 @@ node --test Tests/extension/*.test.js       # 11 extension tests
 ```
 
 The engine tests start `scripts/range_server.py` and check that downloads are byte-exact for:
-- 32 connections, including checks for parallelism, per-connection progress, speed reporting and the join step
+- 64 connections, including checks for parallelism, per-connection progress, speed reporting and the join step
 - dropped connections that resume
 - servers with no `Range` support
 - unknown length and empty files
@@ -81,3 +81,49 @@ They also cover the organizer and cleaner, including that a scan never deletes a
 - `NSAllowsArbitraryLoads` is set because users download from arbitrary hosts, including plain-HTTP mirrors. Explain this in the review notes.
 - The app downloads only URLs the user supplies. Reviewers may still ask about content rights (guideline 5.2.3), so avoid marketing it for video-site ripping.
 - `ITSAppUsesNonExemptEncryption = false`: the app uses only Apple's TLS.
+
+---
+
+# FluxGet (Android)
+
+FluxGet is the Android edition, published under its own brand. It has the same engine design as ReyDL, plus a built-in browser that grabs files from any page.
+
+| Build | Application ID | Ads |
+|---|---|---|
+| `free` | `com.rvmendillo.fluxget` | AdMob adaptive banner, shown only after UMP consent |
+| `pro` | `com.rvmendillo.fluxget.pro` | None. The ads SDK isn't in the APK, and CI checks this |
+
+## Features
+- **Up to 64 connections per file.**
+  - *Automatic* mode (the default) uses one connection per MB, so a 10 MB file gets 10 connections and only files of 64 MB or more get all 64.
+  - *Custom* mode lets you set 1 to 64 connections.
+  - A connection that finishes early takes over half of the largest remaining range.
+- **Browser.**
+  - FluxGet can be set as the system browser for web links, and you can share a link to it from any app.
+  - It watches every request a page makes, scans `<video>`/`<audio>` sources, and reads the browser's resource-timing list. This finds media a player loads even when the page shows no download link.
+  - The **Grab** button lists everything found, with repeated player requests merged. You pick files and download them.
+  - Long-press a link or image to download it with FluxGet.
+  - Downloads use the page's cookies, user agent and referer, so files behind a login still work.
+- **HLS (`.m3u8`).** FluxGet picks the best variant, downloads segments in parallel, decrypts AES-128 when needed, and joins them into one `.ts` (or `.mp4` for fMP4 streams). DRM-protected streams (SAMPLE-AES, Widevine) and DASH (`.mpd`) are refused with a message.
+- **Background downloads.** A foreground service keeps downloads running outside the app. Each download has a notification with progress, speed, time left, active connections and Pause/Cancel buttons, plus a "Pause all" summary. A "complete" notification opens the file.
+- **Resume without corruption.**
+  - Each part file is fsync'd every 4 MB or 1 s. Only that synced length is recorded, written atomically to `state.json`.
+  - On resume every part is cut back to its synced length, so torn writes from a crash or kill are thrown away.
+  - The server's ETag/Last-Modified and size are stored, and requests send `If-Range`. If the file changed on the server, the old parts are discarded instead of being mixed with new bytes.
+  - If the process is killed, unfinished downloads are queued again on the next start.
+- Finished files go to `Download/FluxGet`, through MediaStore on Android 10 and later.
+
+## Android limits
+- **Background time:** on Android 15+, a `dataSync` foreground service may run about 6 hours a day. When that runs out, FluxGet pauses cleanly and the downloads can be resumed.
+- **`blob:` and `data:` links** exist only inside the page and can't be fetched by another downloader. The browser says so when you try.
+
+## Build & test
+```sh
+cd android
+./gradlew :engine:test                                    # engine tests against scripts/range_server.py
+./gradlew :app:assembleFreeDebug :app:assembleProDebug    # installable debug APKs
+./gradlew :app:bundleFreeRelease :app:bundleProRelease    # Play Store bundles (set up signing first)
+```
+- **Release signing:** create `android/keystore.properties` with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`, or set the `FLUXGET_KEYSTORE*` environment variables.
+- **AdMob IDs:** replace Google's test IDs in `app/build.gradle.kts` (`admobAppId`, `BANNER_AD_UNIT`) before publishing the free build.
+- **Emulator tests:** the CI job `android-device` runs `connectedFreeDebugAndroidTest` against a local server. It covers the foreground service, the progress notification, publishing, byte-exact SHA-256 checks, pause/resume, and the browser finding a video that has no download link.

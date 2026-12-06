@@ -12,7 +12,7 @@ Files are served from <dir> by basename. Query options:
   dropcount=<k>   ... for the first <k> data requests of this URL (default 1)
   delay=<ms>      sleep this long between 32 KB chunks
 """
-import http.server, os, re, sys, socketserver, threading, time, urllib.parse
+import http.server, mimetypes, os, re, sys, socketserver, threading, time, urllib.parse
 
 ROOT = os.path.abspath(sys.argv[1])
 LOCK = threading.Lock()
@@ -50,11 +50,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             return
         size = os.path.getsize(path)
+        last_modified = self.date_time_string(int(os.path.getmtime(path)))
+        if_range = self.headers.get("If-Range")
         no_length = q.get("nolength") == "1"
         ranges = q.get("norange") != "1" and not no_length
         rng = self.headers.get("Range", "")
         m = re.match(r"bytes=(\d+)-(\d*)$", rng)
         start, end, code = 0, size - 1, 200
+        if if_range is not None and if_range != last_modified:
+            m = None  # validator mismatch: RFC 9110 says send the whole (new) representation
         if ranges and m:
             start = int(m.group(1))
             end = min(int(m.group(2) or size - 1), size - 1)
@@ -67,6 +71,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     DROPS[self.path] = left - 1
                     drop_at = int(q["drop"])
         self.send_response(code)
+        self.send_header("Last-Modified", last_modified)
         if ranges:
             self.send_header("Accept-Ranges", "bytes")
         if code == 206:
@@ -78,7 +83,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.close_connection = True
         if "cd" in q:
             self.send_header("Content-Disposition", f'attachment; filename="{q["cd"]}"')
-        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Content-Type", mimetypes.guess_type(path)[0] or "application/octet-stream")
         self.end_headers()
         delay = int(q.get("delay", "0")) / 1000
         with LOCK:
@@ -117,6 +122,7 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
     request_queue_size = 128
 
 
-srv = Server(("127.0.0.1", int(sys.argv[2])), Handler)
+# Optional 3rd arg: bind address (CI binds 0.0.0.0 so the Android emulator can reach 10.0.2.2).
+srv = Server((sys.argv[3] if len(sys.argv) > 3 else "127.0.0.1", int(sys.argv[2])), Handler)
 print(srv.server_address[1], flush=True)
 srv.serve_forever()

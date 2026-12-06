@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FluxGet</string>
+    <string name="channel_progress">Download progress</string>
+    <string name="channel_done">Finished downloads</string>
+</resources>

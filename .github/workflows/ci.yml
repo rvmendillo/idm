@@ -50,3 +50,59 @@ jobs:
           for f in manifest.json content.js detect.js popup.html background.js _locales/en/messages.json images/icon-48.png; do
             test -f "$APPEX/$f" || { echo "missing $f"; ls -R "$APPEX"; exit 1; }
           done
+
+  android:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - name: Engine tests (real sockets, HLS, crash-resume)
+        run: ./gradlew :engine:test --console=plain
+      - name: Lint + build free (ads) and pro (ad-free)
+        run: ./gradlew :app:lintFreeRelease :app:lintProRelease :app:assembleFreeDebug :app:assembleProDebug :app:assembleFreeRelease :app:assembleProRelease :app:bundleFreeRelease :app:bundleProRelease --console=plain
+      - name: Pro build must not contain the ads SDK
+        run: |
+          APK=$(ls app/build/outputs/apk/pro/release/*.apk)
+          if unzip -p "$APK" 'classes*.dex' | grep -a -q 'com/google/android/gms/ads'; then echo "ads SDK found in pro"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FluxGet-apks
+          path: |
+            android/app/build/outputs/apk/**/*.apk
+            android/app/build/outputs/bundle/**/*.aab
+
+  android-device:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Start test server
+        run: |
+          SHA=$(./scripts/android-device-fixtures.sh "$RUNNER_TEMP/www")
+          echo "BIG_SHA=$SHA" >> "$GITHUB_ENV"
+          nohup python3 -I scripts/range_server.py "$RUNNER_TEMP/www" 8766 0.0.0.0 > "$RUNNER_TEMP/server.log" 2>&1 &
+          sleep 1 && curl -sf -o /dev/null http://127.0.0.1:8766/player.html
+      - name: Emulator tests (service, notification, pause/resume, browser grab)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          working-directory: android
+          script: ./gradlew :app:connectedFreeDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.serverPort=8766 -Pandroid.testInstrumentationRunnerArguments.bigSha256=${{ env.BIG_SHA }} --console=plain
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-device-test-report
+          path: android/app/build/reports/androidTests/

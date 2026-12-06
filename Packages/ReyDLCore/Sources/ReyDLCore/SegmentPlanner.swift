@@ -19,8 +19,12 @@ public struct ByteRange: Equatable, Hashable, Codable, Sendable {
 
 public enum SegmentPlanner {
     /// Hard upper bound on parallel connections for a single download.
-    /// 32 matches the maximum offered by desktop accelerators such as IDM.
-    public static let maxConnections = 32
+    /// Measured best on fast links with servers that allow it; "Auto" only uses as many as the size justifies.
+    public static let maxConnections = 64
+
+    /// In Auto mode each connection must have at least this much to fetch, so a 10 MB file uses
+    /// 10 connections and only files of 64 MB or more use all 64.
+    public static let autoMinimumSegmentSize: Int64 = 1024 * 1024
 
     /// Segments smaller than this are not worth a separate connection.
     public static let minimumSegmentSize: Int64 = 256 * 1024
