@@ -29,6 +29,10 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Computer
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.filled.Stream
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -92,7 +96,19 @@ fun BrowserScreen(b: BrowserController, modifier: Modifier) {
                     keyboardActions = KeyboardActions(onGo = { editing = false; b.load(address); b.webView.requestFocus() }),
                     modifier = Modifier.weight(1f).padding(vertical = 4.dp),
                 )
-                IconButton(onClick = b::reload) { Icon(Icons.Default.Refresh, "Reload") }
+                var menu by remember { mutableStateOf(false) }
+                Box {
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Page options") }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text("Reload") }, leadingIcon = { Icon(Icons.Default.Refresh, null) },
+                            onClick = { menu = false; b.reload() })
+                        DropdownMenuItem(
+                            text = { Text("Desktop site") },
+                            leadingIcon = { Icon(Icons.Default.Computer, null) },
+                            trailingIcon = { Checkbox(checked = b.desktop, onCheckedChange = null) },
+                            onClick = { menu = false; b.setDesktopMode(!b.desktop) })
+                    }
+                }
             }
             if (b.progress < 100) LinearProgressIndicator(progress = { b.progress / 100f }, modifier = Modifier.fillMaxWidth())
             AndroidView(

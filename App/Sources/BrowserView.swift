@@ -52,6 +52,8 @@ final class BrowserModel: NSObject, ObservableObject {
     @Published var grabbed: [Grabbed] = []
     /// A link the page tried to download (attachment or a type WebKit cannot show).
     @Published var offer: Offer?
+    /// Request Desktop Website: desktop user agent and layout for every page until turned off.
+    @Published var desktop = UserDefaults.standard.bool(forKey: "browserDesktop")
 
     struct Offer: Identifiable { let id = UUID(); let url: URL; let name: String?; let referer: String? }
 
@@ -91,6 +93,13 @@ final class BrowserModel: NSObject, ObservableObject {
         var c = URLComponents(string: "https://duckduckgo.com/")!
         c.queryItems = [URLQueryItem(name: "q", value: t)]
         return c.url
+    }
+
+    func toggleDesktop() {
+        desktop.toggle()
+        UserDefaults.standard.set(desktop, forKey: "browserDesktop")
+        // reloadFromOrigin re-runs the navigation policy, so the new content mode applies.
+        if webView.url != nil { webView.reloadFromOrigin() }
     }
 
     func go(_ text: String) {
@@ -152,7 +161,13 @@ private final class WeakHandler: NSObject, WKScriptMessageHandler {
 }
 
 extension BrowserModel: WKNavigationDelegate, WKUIDelegate {
-    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                 preferences: WKWebpagePreferences) async -> (WKNavigationActionPolicy, WKWebpagePreferences) {
+        preferences.preferredContentMode = desktop ? .desktop : .mobile
+        return (await policy(for: navigationAction, in: webView), preferences)
+    }
+
+    private func policy(for navigationAction: WKNavigationAction, in webView: WKWebView) async -> WKNavigationActionPolicy {
         if navigationAction.shouldPerformDownload, let url = navigationAction.request.url {
             offer = Offer(url: url, name: nil, referer: webView.url?.absoluteString)
             return .cancel
@@ -228,8 +243,14 @@ struct BrowserView: View {
                 if editing {
                     Button("Cancel") { editing = false; typed = model.address }
                 } else {
-                    Button { model.webView.reload() } label: { Image(systemName: "arrow.clockwise") }
-                        .accessibilityLabel("Reload")
+                    Menu {
+                        Button { model.webView.reload() } label: { Label("Reload", systemImage: "arrow.clockwise") }
+                        Button { model.toggleDesktop() } label: {
+                            model.desktop ? Label("Request Mobile Website", systemImage: "iphone")
+                                          : Label("Request Desktop Website", systemImage: "desktopcomputer")
+                        }
+                    } label: { Image(systemName: "ellipsis.circle") }
+                    .accessibilityLabel("Page options")
                 }
             }
             .padding(.horizontal).padding(.vertical, 6)

@@ -45,6 +45,23 @@ class BrowserController(private val context: Context, private val repo: Download
     var canGoBack by mutableStateOf(false); private set
     var canGoForward by mutableStateOf(false); private set
     var fullscreenView by mutableStateOf<View?>(null); private set
+    /** Request Desktop Website: desktop Chrome user agent and wide layout until turned off. */
+    var desktop by mutableStateOf(false); private set
+    private var mobileUserAgent: String? = null
+
+    fun setDesktopMode(on: Boolean) {
+        if (mobileUserAgent == null) mobileUserAgent = webView.settings.userAgentString
+        desktop = on
+        webView.settings.userAgentString = if (on) desktopUserAgent(mobileUserAgent!!) else mobileUserAgent
+        webView.settings.loadWithOverviewMode = true
+        webView.settings.useWideViewPort = true
+        webView.reload()
+    }
+
+    private fun desktopUserAgent(mobile: String): String {
+        val chrome = Regex("""Chrome/[\d.]+""").find(mobile)?.value ?: "Chrome/131.0.0.0"
+        return "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) $chrome Safari/537.36"
+    }
     var longPress by mutableStateOf<LongPress?>(null)
     var message by mutableStateOf<String?>(null)
 
