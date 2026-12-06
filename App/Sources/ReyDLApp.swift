@@ -19,6 +19,8 @@ struct RootView: View {
         TabView {
             DownloadsView()
                 .tabItem { Label("Downloads", systemImage: "arrow.down.circle") }
+            BrowserView()
+                .tabItem { Label("Browser", systemImage: "globe") }
             FilesView()
                 .tabItem { Label("Files", systemImage: "folder") }
             SettingsView()

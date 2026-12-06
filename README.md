@@ -4,7 +4,7 @@ A multi-connection download manager for iPhone and iPad, inspired by desktop acc
 
 ## Features
 
-- **Up to 32 parallel connections per file.** Each file is split into byte ranges with HTTP `Range` requests. Every range writes to its own part file. The parts are joined in order once all of them finish.
+- **Up to 64 parallel connections per file** (automatic mode uses one per MB; custom mode uses the count you set). Each file is split into byte ranges with HTTP `Range` requests. Every range writes to its own part file. The parts are joined in order once all of them finish.
 - **Dynamic segmentation.** When a connection finishes early, it takes over half of the largest range still left, so all connections stay busy to the end.
 - **Per-connection progress bars and speeds** while the download runs, plus overall speed and ETA.
 - **Automatic retry** with exponential backoff. A dropped connection resumes from its last byte (up to 6 retries per range).
@@ -16,6 +16,12 @@ A multi-connection download manager for iPhone and iPad, inspired by desktop acc
   - *Download in Safari*: no links are intercepted.
   - The popup also lists the media and file links found on the page, and can send the page URL itself.
   - With a hardware keyboard, hold ⌥ or ⌘ while clicking to use Safari's downloader for one link.
+- **In-app browser** (Browser tab, WKWebView).
+  - Finds media a page plays even with no download link: `<video>`/`<audio>` sources, every `fetch`/XHR response, and the Resource Timing list. Tap the ↓ count to see them and download one, some or all.
+  - HLS streams (`.m3u8`) are listed once (not segment by segment). ReyDL picks the best variant, fetches segments in parallel, decrypts AES-128 and joins them into one `.ts`/`.mp4`. DRM streams (SAMPLE-AES, FairPlay) and DASH are not supported.
+  - Attachments and file types WebKit cannot show are offered to ReyDL instead of opening.
+  - Long-press a link: *Download with ReyDL*.
+  - Downloads carry the page's cookies, referer and user agent, so logged-in links work.
 - **Files tab.** Browse, preview (Quick Look), share and delete files.
   - *Organize into folders* moves files into Videos, Music, Images, Documents, Archives, Apps, Code and Other folders. You see the plan first and confirm it.
   - *Clean up storage* finds duplicates (same size and same content hash), unfinished part folders, empty folders and files not opened in 90 days. Nothing is deleted until you select items and confirm.

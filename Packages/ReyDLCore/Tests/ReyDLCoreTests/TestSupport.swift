@@ -23,6 +23,9 @@ final class TestServer: @unchecked Sendable {
         process.arguments = ["python3", "-I", script.path, root.path, "0"]
         let out = Pipe()
         process.standardOutput = out
+        // Never inherit the runner's stdin/stderr: an orphaned server would keep pipes open.
+        process.standardInput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
         try! process.run()
         var line = Data()
         while !line.contains(UInt8(ascii: "\n")) {

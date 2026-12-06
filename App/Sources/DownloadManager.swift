@@ -15,6 +15,8 @@ struct DownloadItem: Identifiable, Codable, Equatable {
     var errorMessage: String?
     var createdAt: Date
     var headers: [String: String]
+    /// HLS stream (`.m3u8`) instead of a single file. Optional so older saved lists still decode.
+    var isStream: Bool?
 
     // Live-only values (not persisted).
     var bytesPerSecond: Double = 0
@@ -22,7 +24,7 @@ struct DownloadItem: Identifiable, Codable, Equatable {
     var etaSeconds: Double?
 
     enum CodingKeys: String, CodingKey {
-        case id, url, fileName, state, totalBytes, receivedBytes, destinationPath, errorMessage, createdAt, headers
+        case id, url, fileName, state, totalBytes, receivedBytes, destinationPath, errorMessage, createdAt, headers, isStream
     }
 
     var fraction: Double? {
@@ -49,7 +51,7 @@ final class DownloadManager: ObservableObject {
     }
 
     let downloadsDirectory: URL
-    private var tasks: [UUID: DownloadTask] = [:]
+    private var tasks: [UUID: any DownloadJob] = [:]
     private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
     private let store: URL
 
@@ -67,10 +69,11 @@ final class DownloadManager: ObservableObject {
 
     // MARK: - Public API
 
-    func add(url: URL, name: String? = nil, headers: [String: String] = [:]) {
+    func add(url: URL, name: String? = nil, headers: [String: String] = [:], stream: Bool? = nil) {
+        let isStream = stream ?? (Sniffer.kind(of: url) == .hls)
         let item = DownloadItem(id: UUID(), url: url, fileName: name ?? url.lastPathComponent, state: .queued,
                                 totalBytes: nil, receivedBytes: 0, destinationPath: nil, errorMessage: nil,
-                                createdAt: Date(), headers: headers)
+                                createdAt: Date(), headers: headers, isStream: isStream ? true : nil)
         items.insert(item, at: 0)
         save()
         pump()
@@ -133,13 +136,21 @@ final class DownloadManager: ObservableObject {
     }
 
     private func start(_ item: DownloadItem) {
+        let job: any DownloadJob
+        if item.isStream == true {
+            job = HLSDownload(id: item.id, url: item.url, directory: downloadsDirectory,
+                              suggestedName: item.fileName == item.url.lastPathComponent ? nil : item.fileName,
+                              headers: item.headers, threads: autoConnections ? 16 : connections)
+        } else {
         let request = DownloadRequest(url: item.url, suggestedFileName: item.fileName == item.url.lastPathComponent ? nil : item.fileName,
                                       connections: autoConnections ? SegmentPlanner.maxConnections : connections,
                                       headers: item.headers, destinationDirectory: downloadsDirectory,
                                       minimumSegmentSize: autoConnections ? SegmentPlanner.autoMinimumSegmentSize
                                                                           : SegmentPlanner.minimumSegmentSize)
         // Reusing the item id keeps part files across relaunches, so interrupted downloads resume.
-        let task = DownloadTask(id: item.id, request: request)
+        job = DownloadTask(id: item.id, request: request)
+        }
+        let task = job
         tasks[item.id] = task
         task.onUpdate = { [weak self] snap in
             Task { @MainActor in self?.apply(snap) }
