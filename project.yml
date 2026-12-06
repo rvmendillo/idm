@@ -64,7 +64,7 @@ targetTemplates:
     type: app-extension
     platform: iOS
     sources:
-    - Widget
+    - Widget/Sources
     - Shared
 targets:
   ReyDL:
