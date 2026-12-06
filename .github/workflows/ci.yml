@@ -115,6 +115,11 @@ jobs:
           disable-animations: true
           working-directory: android
           script: ./gradlew :app:connectedFreeDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.serverPort=8766 -Pandroid.testInstrumentationRunnerArguments.bigSha256=${{ env.BIG_SHA }} --console=plain
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-screenshots
+          path: android/app/build/outputs/connected_android_test_additional_output/
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
