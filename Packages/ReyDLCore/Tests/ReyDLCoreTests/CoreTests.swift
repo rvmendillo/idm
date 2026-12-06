@@ -267,7 +267,7 @@ final class DownloadEngineTests: XCTestCase {
         // One of two connections drops and backs off; the other finishes first and must take over half of what is left.
         let data = randomData(8_000_000, seed: 5)
         server.put("steal.bin", data)
-        let (url, task) = try await download("/steal.bin?delay=2&drop=300000&dropcount=1", connections: 2)
+        let (url, task) = try await download("/steal.bin?delay=2&drop=300000&dropcount=3", connections: 2)
         XCTAssertEqual(try Data(contentsOf: url), data)
         XCTAssertGreaterThan(task.current.segments.count, 2, "finished connections should have stolen work")
     }

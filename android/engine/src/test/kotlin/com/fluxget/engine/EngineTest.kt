@@ -157,7 +157,7 @@ class EngineTest {
     @Test fun workStealing() {
         val bytes = data(8_000_000, 5)
         put("steal.bin", bytes)
-        val d = job("/steal.bin?delay=2&drop=300000&dropcount=1", connections = 2)
+        val d = job("/steal.bin?delay=2&drop=300000&dropcount=3", connections = 2)
         assertArrayEquals(bytes, d.run().readBytes())
         assertTrue(d.snapshot().segments.size > 2)
     }

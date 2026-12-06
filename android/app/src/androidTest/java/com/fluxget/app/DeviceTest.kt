@@ -11,7 +11,9 @@ import com.fluxget.engine.State
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
+import org.junit.Rule
 import org.junit.Test
+import androidx.test.rule.GrantPermissionRule
 import org.junit.runner.RunWith
 import java.security.MessageDigest
 
@@ -21,6 +23,11 @@ import java.security.MessageDigest
  */
 @RunWith(AndroidJUnit4::class)
 class DeviceTest {
+    // Users grant this from the first-launch prompt; CI has nobody to tap "Allow".
+    @get:Rule val notifications: GrantPermissionRule =
+        if (android.os.Build.VERSION.SDK_INT >= 33) GrantPermissionRule.grant(android.Manifest.permission.POST_NOTIFICATIONS)
+        else GrantPermissionRule.grant()
+
     private val instr = InstrumentationRegistry.getInstrumentation()
     private val app = instr.targetContext.applicationContext as FluxApp
     private val repo = app.repository
