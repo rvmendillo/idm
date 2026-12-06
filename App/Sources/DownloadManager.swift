@@ -69,7 +69,15 @@ final class DownloadManager: ObservableObject {
 
     // MARK: - Public API
 
+    /// Plays the pre-download interstitial (free build), then queues the download.
     func add(url: URL, name: String? = nil, headers: [String: String] = [:], stream: Bool? = nil) {
+        Task {
+            await AdsManager.shared.beforeDownload()
+            enqueue(url: url, name: name, headers: headers, stream: stream)
+        }
+    }
+
+    private func enqueue(url: URL, name: String?, headers: [String: String], stream: Bool?) {
         let isStream = stream ?? (Sniffer.kind(of: url) == .hls)
         let item = DownloadItem(id: UUID(), url: url, fileName: name ?? url.lastPathComponent, state: .queued,
                                 totalBytes: nil, receivedBytes: 0, destinationPath: nil, errorMessage: nil,

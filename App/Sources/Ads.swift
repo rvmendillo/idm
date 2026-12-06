@@ -21,7 +21,7 @@ enum AdUnits {
 
 /// Ads in the free build:
 /// - an adaptive banner under the downloads list;
-/// - an interstitial after a download finishes, at most once every 5 minutes, only while the app is open;
+/// - an interstitial before each download starts (one per batch, e.g. "Download all");
 /// - an opt-in rewarded interstitial in Settings that removes ads for 2 hours.
 /// Nothing loads until the UMP consent flow allows it. In ReyDL Pro every call is a no-op.
 @MainActor
@@ -41,7 +41,6 @@ final class AdsManager: ObservableObject {
     @Published private(set) var privacyOptionsRequired = false
     @Published private(set) var adFreeUntil: Date = Date(timeIntervalSince1970: UserDefaults.standard.double(forKey: "adFreeUntil"))
 
-    static let interstitialGap: TimeInterval = 5 * 60
     static let rewardDuration: TimeInterval = 2 * 3600
 
     private var lastInterstitial = Date.distantPast
@@ -79,17 +78,46 @@ final class AdsManager: ObservableObject {
         #endif
     }
 
-    func downloadCompleted() {
+    func downloadCompleted() {}
+
+    private var pendingAd: Task<Void, Never>?
+
+    /// Plays an interstitial and returns once it is dismissed, so the download starts after the ad.
+    /// Downloads added while an ad is up share it. Never blocks a download for long: if no ad can be
+    /// loaded within a few seconds (no fill, offline), the download starts without one.
+    func beforeDownload() async {
         #if ADS
+        if let pendingAd { return await pendingAd.value }
         guard showsAds, UIApplication.shared.applicationState == .active,
-              Date().timeIntervalSince(lastInterstitial) >= Self.interstitialGap,
-              let ad = interstitial, let root = Self.topViewController() else { return }
-        lastInterstitial = Date()
-        interstitial = nil
-        ad.present(from: root)
-        Task { await loadInterstitial() }
+              Date().timeIntervalSince(lastInterstitial) >= Self.batchWindow else { return }
+        let t = Task { @MainActor in
+            if interstitial == nil {
+                await withTaskGroup(of: Void.self) { g in
+                    g.addTask { @MainActor in await self.loadInterstitial() }
+                    g.addTask { try? await Task.sleep(nanoseconds: 5_000_000_000) }
+                    await g.next()
+                    g.cancelAll()
+                }
+            }
+            guard let ad = interstitial, let root = Self.topViewController() else { return }
+            interstitial = nil
+            lastInterstitial = Date()
+            await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+                let d = DismissWaiter { c.resume() }
+                ad.fullScreenContentDelegate = d
+                objc_setAssociatedObject(ad, &DismissWaiter.key, d, .OBJC_ASSOCIATION_RETAIN)
+                ad.present(from: root)
+            }
+            Task { await self.loadInterstitial() }
+        }
+        pendingAd = t
+        await t.value
+        pendingAd = nil
         #endif
     }
+
+    /// Several downloads started together (one tap) see one ad, not one each.
+    static let batchWindow: TimeInterval = 3
 
     /// Shows the rewarded interstitial; on reward, ads are hidden for [rewardDuration].
     func showRewarded() {
@@ -149,6 +177,16 @@ struct AdBanner: View {
 }
 
 #if ADS
+/// Resumes once the full-screen ad is gone (dismissed or failed to show).
+private final class DismissWaiter: NSObject, FullScreenContentDelegate {
+    nonisolated(unsafe) static var key = 0
+    private var done: (() -> Void)?
+    init(_ done: @escaping () -> Void) { self.done = done }
+    private func finish() { done?(); done = nil }
+    func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) { finish() }
+    func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) { finish() }
+}
+
 private struct BannerRepresentable: UIViewRepresentable {
     let width: CGFloat
 
