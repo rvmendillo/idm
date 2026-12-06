@@ -32,24 +32,34 @@ jobs:
       - run: brew install xcodegen
       - run: ./scripts/test-core.sh
       - run: xcodegen generate
-      - name: Build app + Safari extension (simulator)
+      - name: Build ReyDL + ReyDL Pro (simulator)
         run: |
-          xcodebuild -project ReyDL.xcodeproj -scheme ReyDL -configuration Debug \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO build | tail -50
-          test "${PIPESTATUS[0]}" -eq 0
+          for SCHEME in ReyDL ReyDLPro; do
+            xcodebuild -project ReyDL.xcodeproj -scheme "$SCHEME" -configuration Debug \
+              -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+              CODE_SIGNING_ALLOWED=NO build | tail -50
+            test "${PIPESTATUS[0]}" -eq 0
+          done
       - name: Build unsigned device IPA
         run: ./scripts/build-unsigned-ipa.sh
       - uses: actions/upload-artifact@v4
         with:
           name: ReyDL-unsigned-ipa
-          path: build/ReyDL-unsigned.ipa
-      - name: Check extension bundle layout
+          path: build/*-unsigned.ipa
+      - name: Check bundles (extension layout, production ad IDs, Pro has no ads SDK)
         run: |
-          APPEX=build/Payload/ReyDL.app/PlugIns/ReyDLSafariExtension.appex
-          for f in manifest.json content.js detect.js popup.html background.js _locales/en/messages.json images/icon-48.png; do
-            test -f "$APPEX/$f" || { echo "missing $f"; ls -R "$APPEX"; exit 1; }
+          mkdir -p check && cd check
+          unzip -q -o ../build/ReyDL-unsigned.ipa -d free
+          unzip -q -o ../build/ReyDLPro-unsigned.ipa -d pro
+          for APPEX in free/Payload/ReyDL.app/PlugIns/ReyDLSafariExtension.appex pro/Payload/ReyDLPro.app/PlugIns/ReyDLProSafariExtension.appex; do
+            for f in manifest.json content.js detect.js popup.html background.js _locales/en/messages.json images/icon-48.png; do
+              test -f "$APPEX/$f" || { echo "missing $APPEX/$f"; ls -R "$APPEX"; exit 1; }
+            done
           done
+          /usr/libexec/PlistBuddy -c "Print :GADApplicationIdentifier" free/Payload/ReyDL.app/Info.plist | grep -q 'ca-app-pub-2764496701411097~4717176338'
+          strings free/Payload/ReyDL.app/ReyDL | grep -q 'ca-app-pub-2764496701411097/8751469317'
+          if strings free/Payload/ReyDL.app/ReyDL | grep -q 'ca-app-pub-3940256099942544'; then echo "test ad IDs in Release"; exit 1; fi
+          if find pro/Payload -iname '*GoogleMobileAds*' | grep -q . || strings pro/Payload/ReyDLPro.app/ReyDLPro | grep -q GADApplicationIdentifier; then echo "ads SDK in Pro"; exit 1; fi
 
   android:
     runs-on: ubuntu-24.04
@@ -60,7 +70,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - uses: android-actions/setup-android@v3
+      - name: Use the runner's preinstalled Android SDK
+        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
       - name: Engine tests (real sockets, HLS, crash-resume)
         run: ./gradlew :engine:test --console=plain
       - name: Lint + build free (ads) and pro (ad-free)

@@ -162,6 +162,7 @@ final class DownloadManager: ObservableObject {
         items[idx].errorMessage = snap.errorMessage
         items[idx].destinationPath = snap.destination?.path
         if old != snap.state {
+            if snap.state == .completed { AdsManager.shared.downloadCompleted() }
             if [.completed, .failed, .cancelled].contains(snap.state) {
                 tasks[snap.id] = nil
                 pump()

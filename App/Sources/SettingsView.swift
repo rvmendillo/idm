@@ -5,6 +5,7 @@ struct SettingsView: View {
     @AppStorage("connections") private var connections: Int = SegmentPlanner.maxConnections
     @AppStorage("maxSimultaneous") private var maxSimultaneous: Int = 3
     @AppStorage("autoConnections") private var autoConnections = true
+    @ObservedObject private var ads = AdsManager.shared
 
     var body: some View {
         NavigationStack {
@@ -32,6 +33,24 @@ struct SettingsView: View {
                     }
                 } header: {
                     Text("Safari extension")
+                }
+
+                if AdsManager.isEnabledInBuild {
+                    Section {
+                        if ads.adFreeUntil > Date() {
+                            Text("Ad-free until \(ads.adFreeUntil.formatted(date: .omitted, time: .shortened))")
+                        } else {
+                            Button("Watch an ad to go ad-free for 2 hours") { ads.showRewarded() }
+                                .disabled(!ads.rewardedReady)
+                        }
+                        if ads.privacyOptionsRequired {
+                            Button("Privacy choices") { Task { await ads.presentPrivacyOptions() } }
+                        }
+                    } header: {
+                        Text("Ads")
+                    } footer: {
+                        Text("ReyDL Pro has no ads.")
+                    }
                 }
 
                 Section("Storage") {

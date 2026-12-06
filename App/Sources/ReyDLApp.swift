@@ -9,6 +9,7 @@ struct ReyDLApp: App {
             RootView()
                 .environmentObject(manager)
                 .onOpenURL { manager.handle(openURL: $0) }
+                .task { await AdsManager.shared.start() }
         }
     }
 }

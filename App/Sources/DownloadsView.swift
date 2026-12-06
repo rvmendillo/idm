@@ -26,6 +26,7 @@ struct DownloadsView: View {
                     }
                 }
             }
+            .safeAreaInset(edge: .bottom) { AdBanner() }
             .navigationTitle("Downloads")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

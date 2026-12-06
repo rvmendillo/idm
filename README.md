@@ -76,6 +76,24 @@ The engine tests start `scripts/range_server.py` and check that downloads are by
 
 They also cover the organizer and cleaner, including that a scan never deletes anything and that delete never touches paths outside the root.
 
+## Ads (iOS)
+
+| App | Bundle ID | Ads |
+|---|---|---|
+| ReyDL | `com.rvmendillo.reydl` | Production AdMob app `ca-app-pub-2764496701411097~4717176338` |
+| ReyDL Pro | `com.rvmendillo.reydl.pro` | None, and the Google Mobile Ads SDK isn't linked |
+
+The free app has three ad placements:
+- **Banner** (`…/8751469317`) under the downloads list.
+- **Interstitial** (`…/2091012996`) after a download finishes, at most every 5 minutes, and only while the app is open.
+- **Rewarded interstitial** (`…/7438387643`), opt-in from Settings, removes ads for 2 hours.
+
+Notes:
+- Ads load only after the UMP consent form allows them. "Privacy choices" appears in Settings when required.
+- **Release** builds use the production units. **Debug** builds use Google's test units, so development traffic never touches your account. CI fails if test IDs end up in a Release build.
+- Publish `app-ads.txt` (in the repo root) at the root of the developer website listed on your App Store page.
+- Link the app to its App Store listing in AdMob once it's live. AdMob shows "Requires review" until then.
+
 ## App Store review notes
 
 - `NSAllowsArbitraryLoads` is set because users download from arbitrary hosts, including plain-HTTP mirrors. Explain this in the review notes.
