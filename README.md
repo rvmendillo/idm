@@ -22,6 +22,7 @@ A multi-connection download manager for iPhone and iPad, inspired by desktop acc
   - Attachments and file types WebKit cannot show are offered to ReyDL instead of opening.
   - Long-press a link: *Download with ReyDL*.
   - Downloads carry the page's cookies, referer and user agent, so logged-in links work.
+- **Live Activity:** download progress, speed and time left on the Lock Screen and in the Dynamic Island (also while you use other apps).
 - **Files tab.** Browse, preview (Quick Look), share and delete files.
   - *Organize into folders* moves files into Videos, Music, Images, Documents, Archives, Apps, Code and Other folders. You see the plan first and confirm it.
   - *Clean up storage* finds duplicates (same size and same content hash), unfinished part folders, empty folders and files not opened in 90 days. Nothing is deleted until you select items and confirm.

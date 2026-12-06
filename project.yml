@@ -38,6 +38,7 @@ targetTemplates:
     sources:
     - App/Sources
     - App/Resources
+    - Shared
     dependencies:
     - package: ReyDLCore
     settings:
@@ -59,6 +60,12 @@ targetTemplates:
     - path: SafariExtension/Resources/images
       type: folder
       buildPhase: resources
+  ReyDLWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+    - Widget
+    - Shared
 targets:
   ReyDL:
     templates:
@@ -67,6 +74,8 @@ targets:
     - package: GoogleMobileAds
     - package: GoogleUserMessagingPlatform
     - target: ReyDLSafariExtension
+      embed: true
+    - target: ReyDLWidgets
       embed: true
     info:
       path: App/Info.plist
@@ -152,6 +161,8 @@ targets:
         - SKAdNetworkIdentifier: 3rd42ekr43.skadnetwork
         - SKAdNetworkIdentifier: 97r2b46745.skadnetwork
         - SKAdNetworkIdentifier: 3qcr597p9d.skadnetwork
+        NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rvmendillo.reydl
@@ -161,6 +172,8 @@ targets:
     - ReyDLApp
     dependencies:
     - target: ReyDLProSafariExtension
+      embed: true
+    - target: ReyDLProWidgets
       embed: true
     info:
       path: App/Info-Pro.plist
@@ -194,6 +207,8 @@ targets:
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         CFBundleDisplayName: ReyDL Pro
+        NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rvmendillo.reydl.pro
@@ -228,6 +243,34 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rvmendillo.reydl.pro.safari
+  ReyDLWidgets:
+    templates:
+    - ReyDLWidget
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: ReyDL Progress
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rvmendillo.reydl.widgets
+  ReyDLProWidgets:
+    templates:
+    - ReyDLWidget
+    info:
+      path: Widget/Info-Pro.plist
+      properties:
+        CFBundleDisplayName: ReyDL Progress
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rvmendillo.reydl.pro.widgets
 schemes:
   ReyDL:
     build:

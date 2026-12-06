@@ -37,7 +37,10 @@ struct DownloadItem: Identifiable, Codable, Equatable {
 
 @MainActor
 final class DownloadManager: ObservableObject {
-    @Published private(set) var items: [DownloadItem] = []
+    @Published private(set) var items: [DownloadItem] = [] {
+        didSet { liveProgress.update(items) }
+    }
+    private let liveProgress = LiveProgress()
     // Same keys as SettingsView's @AppStorage.
     var connections: Int {
         let v = UserDefaults.standard.integer(forKey: "connections")
@@ -62,6 +65,7 @@ final class DownloadManager: ObservableObject {
         try? fileManager.createDirectory(at: support, withIntermediateDirectories: true)
         try? fileManager.createDirectory(at: downloadsDirectory, withIntermediateDirectories: true)
         store = support.appendingPathComponent("downloads.json")
+        LiveProgress.endStale()
         load()
     }
 

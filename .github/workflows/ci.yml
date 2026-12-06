@@ -56,6 +56,9 @@ jobs:
               test -f "$APPEX/$f" || { echo "missing $APPEX/$f"; ls -R "$APPEX"; exit 1; }
             done
           done
+          test -x free/Payload/ReyDL.app/PlugIns/ReyDLWidgets.appex/ReyDLWidgets
+          test -x pro/Payload/ReyDLPro.app/PlugIns/ReyDLProWidgets.appex/ReyDLProWidgets
+          /usr/libexec/PlistBuddy -c "Print :NSSupportsLiveActivities" free/Payload/ReyDL.app/Info.plist | grep -q true
           /usr/libexec/PlistBuddy -c "Print :GADApplicationIdentifier" free/Payload/ReyDL.app/Info.plist | grep -q 'ca-app-pub-2764496701411097~4717176338'
           strings free/Payload/ReyDL.app/ReyDL | grep -q 'ca-app-pub-2764496701411097/8751469317'
           if strings free/Payload/ReyDL.app/ReyDL | grep -q 'ca-app-pub-3940256099942544'; then echo "test ad IDs in Release"; exit 1; fi
