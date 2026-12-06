@@ -10,4 +10,7 @@ object Ads {
 
     @Composable
     fun Banner() {}
+
+    @Composable
+    fun RewardSection() {}
 }

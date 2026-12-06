@@ -59,6 +59,7 @@ fun SettingsScreen(modifier: Modifier) {
         Text("Downloads keep running in the background and show progress in the notification shade. " +
             "Interrupted downloads resume from the last saved point.", style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(top = 4.dp))
+        if (BuildConfig.HAS_ADS) com.fluxget.app.Ads.RewardSection()
         Text("Version ${BuildConfig.VERSION_NAME}" + if (BuildConfig.HAS_ADS) " (free, ad-supported)" else "",
             style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 24.dp))
     }

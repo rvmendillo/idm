@@ -42,22 +42,29 @@ android {
     productFlavors {
         create("free") {
             dimension = "tier"
-            // Google's public test IDs. Replace with your AdMob IDs before publishing.
-            manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
-            buildConfigField("String", "BANNER_AD_UNIT", "\"ca-app-pub-3940256099942544/9214589741\"")
             buildConfigField("boolean", "HAS_ADS", "true")
         }
         create("pro") {
             dimension = "tier"
             applicationIdSuffix = ".pro"
             versionNameSuffix = "-pro"
-            buildConfigField("String", "BANNER_AD_UNIT", "\"\"")
             buildConfigField("boolean", "HAS_ADS", "false")
         }
     }
 
+    // AdMob: debug builds use Google's public test IDs (never request live ads while developing);
+    // release builds use the production FluxGet Android app. The pro flavor has no ads SDK at all.
+    // No production banner unit exists yet, so release builds show no banner (empty ID = hidden).
     buildTypes {
+        debug {
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+            buildConfigField("String", "BANNER_AD_UNIT", "\"ca-app-pub-3940256099942544/9214589741\"")
+            buildConfigField("String", "REWARDED_INTERSTITIAL_AD_UNIT", "\"ca-app-pub-3940256099942544/5354046379\"")
+        }
         release {
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-2764496701411097~1972776694"
+            buildConfigField("String", "BANNER_AD_UNIT", "\"\"")
+            buildConfigField("String", "REWARDED_INTERSTITIAL_AD_UNIT", "\"ca-app-pub-2764496701411097/1095468435\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
